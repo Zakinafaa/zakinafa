@@ -8,7 +8,11 @@ import yt_dlp
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
 
-TIKTOK_RE = re.compile(r"^https?://(www\.|m\.|vm\.)?tiktok\.com/", re.I)
+
+TIKTOK_RE = re.compile(
+    r"^https?://(?:www\.|m\.|vm\.|vt\.)?tiktok\.com/",
+    re.I
+)
 
 HTML = """
 <!doctype html>
