@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101018">
+  <title>TikGrab — TikTok Downloader</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="shell">
+    <nav class="nav"><div class="logo">TG</div><span>TikGrab</span><small>PERSONAL TOOL</small></nav>
+    <section class="hero">
+      <div class="eyebrow">SIMPLE · FAST · PRIVATE</div>
+      <h1>Save your favorite<br><span>TikTok videos.</span></h1>
+      <p>Tempel tautan video TikTok publik untuk mengunduhnya.</p>
+      <form id="form">
+        <label for="url">Tautan TikTok</label>
+        <div class="input-row">
+          <input id="url" type="url" placeholder="https://www.tiktok.com/@user/video/..." required>
+          <button id="submit" type="submit">Unduh <b>↗</b></button>
+        </div>
+      </form>
+      <div id="status" class="status" aria-live="polite"></div>
+      <div class="note">Gunakan hanya untuk konten yang kamu miliki atau diizinkan untuk diunduh.</div>
+    </section>
+    <footer>© TikGrab · Personal use</footer>
+  </main>
+  <script>
+    const form = document.querySelector('#form');
+    const input = document.querySelector('#url');
+    const button = document.querySelector('#submit');
+    const status = document.querySelector('#status');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      button.innerHTML = 'Memproses…';
+      status.textContent = 'Sedang mengambil video. Tunggu sebentar.';
+      status.className = 'status';
+      try {
+        const response = await fetch('/api/download', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({url: input.value.trim()})
+        });
+        if (!response.ok) {
+          const result = await response.json();
+          throw new Error(result.error || 'Unduhan gagal.');
+        }
+        const blob = await response.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = 'TikGrab-video.mp4';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(objectUrl);
+        status.textContent = 'Berhasil! File video mulai diunduh.';
+        status.className = 'status success';
+      } catch (error) {
+        status.textContent = error.message;
+        status.className = 'status error';
+      } finally {
+        button.disabled = false;
+        button.innerHTML = 'Unduh <b>↗</b>';
+      }
+    });
+  </script>
+</body>
+</html>
