@@ -1,3 +1,4 @@
+
 import os
 import re
 import tempfile
@@ -5,7 +6,14 @@ from pathlib import Path
 from flask import Flask, render_template, request, send_file, jsonify
 import yt_dlp
 
-app = Flask(__name__)
+BASE_DIR = Path(__file__).resolve().parent
+
+app = Flask(
+    __name__,
+    template_folder=str(BASE_DIR / "templates"),
+    static_folder=str(BASE_DIR / "static")
+)
+
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
 
 TIKTOK_RE = re.compile(r"^https?://(www\.|m\.|vm\.)?tiktok\.com/", re.I)
@@ -24,6 +32,7 @@ def download():
 
     temp_dir = tempfile.mkdtemp(prefix="tikgrab_")
     output = str(Path(temp_dir) / "%(id)s.%(ext)s")
+
     opts = {
         "outtmpl": output,
         "format": "best[ext=mp4]/best",
@@ -38,6 +47,7 @@ def download():
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(url, download=True)
             filename = Path(ydl.prepare_filename(info))
+
             if not filename.exists():
                 candidates = list(Path(temp_dir).glob("*"))
                 if not candidates:
@@ -50,7 +60,7 @@ def download():
             download_name=f"TikGrab-{info.get('id', 'video')}{filename.suffix}",
             mimetype="video/mp4"
         )
-    except Exception as exc:
+    except Exception:
         return jsonify(error="Tidak dapat mengunduh video. Pastikan tautan publik dan coba lagi."), 422
 
 @app.get("/health")
